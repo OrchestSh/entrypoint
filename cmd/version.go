@@ -7,7 +7,7 @@ import (
 )
 
 var (
-	Number    = "0.0.0-alpha.12"
+	Number    = "0.0.1-alpha.1"
 	Build     = "LocalBuild"
 	BuildDate = ""
 )
