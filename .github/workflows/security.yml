@@ -1,0 +1,57 @@
+name: Security
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+    branches:
+      - master
+  schedule:
+    # 06:00 in Mexico City: the CVEs are published after the code is merged
+    - cron: '0 12 * * *'
+  # release.yml runs it before publishing
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  # By digest: a tag can be moved to another image
+  TRIVY_IMAGE: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+
+jobs:
+  binary-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          # setup-go sets GOTOOLCHAIN=local, so the toolchain of go.mod is only used when it is read from here
+          go-version-file: go.mod
+      # go.mod does not say which Go builds the binary, so the CVEs of the standard library only show up in it
+      - name: Build
+        run: |
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o scan/entrypoint ./main.go
+          go version scan/entrypoint
+      - name: Report every CVE
+        run: |
+          trivy() {
+            docker run --rm -v "$PWD:/src" -w /src -v "$RUNNER_TEMP/trivy:/root/.cache/trivy" "$TRIVY_IMAGE" "$@"
+          }
+          trivy -q rootfs --scanners vuln --format json --output trivy-binary.json scan
+          trivy -q convert --format table --output trivy-binary.txt trivy-binary.json
+          cat trivy-binary.txt
+      # Exceptions go in .trivyignore, with the reason
+      - name: Fail on fixable HIGH and CRITICAL CVEs
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src -v "$RUNNER_TEMP/trivy:/root/.cache/trivy" "$TRIVY_IMAGE" \
+            -q rootfs --scanners vuln --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed scan
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: trivy-binary
+          path: trivy-binary.*
+          retention-days: 56
