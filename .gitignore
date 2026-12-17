@@ -68,3 +68,7 @@ html
 
 # Local virtualenv
 venv
+
+# Security scan
+scan/
+trivy-binary.*

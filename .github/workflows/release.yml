@@ -9,7 +9,14 @@ permissions:
   contents: write
 
 jobs:
+  security:
+    uses: ./.github/workflows/security.yml
+    permissions:
+      contents: read
+
   goreleaser:
+    # Nothing is published when the scan fails
+    needs: security
     runs-on: ubuntu-latest
     steps:
       -
@@ -21,6 +28,7 @@ jobs:
         name: Set up Go
         uses: actions/setup-go@v6
         with:
+          # The same Go the scan used; see security.yml
           go-version-file: go.mod
       -
         name: Run GoReleaser

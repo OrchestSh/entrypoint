@@ -1,0 +1,3 @@
+# Trivy ignore file
+# The Security workflow fails on HIGH and CRITICAL CVEs that have a fixed version. To let one pass, add its ID with a
+# comment that says why it does not affect the entrypoint.
