@@ -2,13 +2,13 @@ package utils
 
 import (
 	"io"
+	"log/slog"
 	"os"
 	"path"
 	"path/filepath"
 	"strconv"
 	"strings"
 
-	log "github.com/sirupsen/logrus"
 	"gopkg.in/ini.v1"
 )
 
@@ -24,7 +24,7 @@ func UpdateSupervisor(confPath string, setter func(content []byte, w io.Writer) 
 		if f.IsDir() || !strings.HasSuffix(f.Name(), ".conf") {
 			continue
 		}
-		log.Infof("Checking file: %s", f.Name())
+		slog.Info("Checking file", "file", f.Name())
 		cfgFile := path.Join(confPath, f.Name())
 		if err2 := setConfig(cfgFile, setter); err2 != nil {
 			return err2
@@ -44,7 +44,7 @@ func setConfig(cfgFile string, setter func(content []byte, w io.Writer) error) e
 	}
 	defer func() {
 		if err := w.Close(); err != nil {
-			log.Errorf("Failed to close file descriptor: %v", err)
+			slog.Error("Failed to close file descriptor", "error", err)
 		}
 	}()
 	err = setter(content, w)

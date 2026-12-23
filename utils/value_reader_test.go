@@ -4,8 +4,6 @@ import (
 	"os"
 	"reflect"
 	"testing"
-
-	log "github.com/sirupsen/logrus"
 )
 
 func TestGetValueReader(t *testing.T) {
@@ -22,7 +20,7 @@ func TestGetValueReader(t *testing.T) {
 	}
 	defer func() {
 		if err := os.RemoveAll(tempDir); err != nil {
-			log.Errorf("Failed to clean up tempDir: %v", err)
+			t.Errorf("Failed to clean up tempDir: %v", err)
 		}
 	}()
 

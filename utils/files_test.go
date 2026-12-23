@@ -1,7 +1,6 @@
 package utils
 
 import (
-	log "github.com/sirupsen/logrus"
 	"os"
 	"testing"
 
@@ -21,7 +20,7 @@ func TestAppendFiles(t *testing.T) {
 	assert.NoError(t, err)
 	defer func() {
 		if err := os.Remove(tmpCopy.Name()); err != nil {
-			log.Errorf("Failed to remove temporary file: %v", err)
+			t.Errorf("Failed to remove temporary file: %v", err)
 		}
 	}()
 
@@ -46,7 +45,7 @@ func TestReadFilePairs(t *testing.T) {
 
 	defer func() {
 		if err := os.Remove(f.Name()); err != nil {
-			log.Errorf("Failed to remove temporary file: %v", err)
+			t.Errorf("Failed to remove temporary file: %v", err)
 		}
 	}()
 

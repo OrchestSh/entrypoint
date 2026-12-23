@@ -1,10 +1,10 @@
 package cou
 
 import (
+	"log/slog"
 	"os"
 
 	"entrypoint/utils"
-	log "github.com/sirupsen/logrus"
 )
 
 // RunCou will execute click-odoo-update to update the database, if you want to save the logs pass stream=false else the
@@ -18,7 +18,7 @@ func RunCou(configFile, db_name string, stream bool) error {
 		cmd += " --logfile /tmp/deployvlogs/cou_update.log"
 	}
 	pythonPath := "PYTHONPATH=/home/odoo/instance/odoo:" + os.Getenv("PYTHONPATH")
-	log.Debugf("Running command: %s", cmd)
+	slog.Debug("Running command", "command", cmd)
 	err := utils.RunAndLogCmdAs(cmd, "odoo", []string{pythonPath})
 	return err
 }

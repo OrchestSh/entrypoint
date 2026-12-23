@@ -1,11 +1,10 @@
 package cmd
 
 import (
+	"log/slog"
 	"os"
 
 	"entrypoint/utils"
-
-	log "github.com/sirupsen/logrus"
 
 	"github.com/spf13/cobra"
 )
@@ -22,24 +21,24 @@ The command must be between single quotes:
 # /entrypoint run --user odoo '/home/odoo/instance/odoo/odoo-bin -c /home/odoo/.odoorc -u all --stop-after-init'
 `,
 	Run: func(cmd *cobra.Command, args []string) {
-		log.Infof("Setting up Odoo")
+		slog.Info("Setting up Odoo")
 		if err := utils.Odoo(); err != nil {
-			log.Errorf("Error setting up Odoo: %s", err.Error())
+			slog.Error("Error setting up Odoo", "error", err)
 			os.Exit(1)
 		}
 		user, err := cmd.Flags().GetString("user")
 		if err != nil {
-			log.Errorf("Error getting user name: %s", err.Error())
+			slog.Error("Error getting the user name", "error", err)
 			os.Exit(1)
 		}
-		log.Debugf("Running command as user: %s", user)
+		slog.Debug("Running command as user", "user", user)
 		if len(args) == 0 {
-			log.Error("Error reading the args, at leas one is required")
+			slog.Error("Error reading the args, at least one is required")
 			os.Exit(1)
 		}
 		err = utils.RunAndLogCmdAs(args[0], user, nil)
 		if err != nil {
-			log.Errorf("Error executing the command: %s", err.Error())
+			slog.Error("Error executing the command", "error", err)
 			os.Exit(1)
 		}
 	},

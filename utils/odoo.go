@@ -3,13 +3,13 @@ package utils
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
 
-	log "github.com/sirupsen/logrus"
 	"golang.org/x/mod/semver"
 	"gopkg.in/ini.v1"
 )
@@ -149,7 +149,7 @@ func RunGit(repoPath string, args ...string) string {
 	gitArgs := append([]string{"--git-dir=" + filepath.Join(repoPath, ".git")}, args...)
 	out, err := exec.Command("git", gitArgs...).Output() // #nosec G204
 	if err != nil {
-		log.Warningf("Cannot run 'git %s' on %s: %s", strings.Join(args, " "), repoPath, err)
+		slog.Warn("Cannot run git", "args", strings.Join(args, " "), "repo", repoPath, "error", err)
 		return ""
 	}
 	return strings.TrimSpace(string(out))
@@ -370,7 +370,7 @@ func SetDefaults(config *ini.File, version string) {
 // Odoo this func coordinates all the odoo configuration loading the config file, calling all the methods needed to
 // update the configuration
 func Odoo() error {
-	log.Info("Preparing the configuration")
+	slog.Info("Preparing the configuration")
 	vr, err := GetValueReader()
 	if err != nil {
 		return err
@@ -379,10 +379,10 @@ func Odoo() error {
 		return err
 	}
 
-	log.Info("Setting up the config file")
+	slog.Info("Setting up the config file")
 	odooCfg, err := ini.Load(GetConfigFile(vr))
 	if err != nil {
-		log.Errorf("Error loading Odoo config: %s", err.Error())
+		slog.Error("Error loading Odoo config", "error", err)
 		return err
 	}
 	store := vr.getDict()
@@ -400,16 +400,16 @@ func Odoo() error {
 	if err != nil {
 		return err
 	}
-	log.Debugf("Instance type: %s", instanceType)
+	slog.Debug("Instance type", "type", instanceType)
 	UpdateSentry(odooCfg, instanceType)
 	SetDefaults(odooCfg, odooVersion)
 	if vr.readValue("AUTOSTART") != "" {
 		autostart, err := strconv.ParseBool(vr.readValue("AUTOSTART"))
 		if err != nil {
-			log.Errorf("Error parsing AUTOSTART with value '%s': %s", vr.readValue("AUTOSTART"), err.Error())
+			slog.Error("Error parsing AUTOSTART", "value", vr.readValue("AUTOSTART"), "error", err)
 			return err
 		}
-		log.Debugf("Autostart: %v", autostart)
+		slog.Debug("Autostart", "value", autostart)
 
 		if !autostart {
 			if err := UpdateSupervisor("/etc/supervisor/conf.d", SetAutostart); err != nil {
@@ -422,11 +422,11 @@ func Odoo() error {
 		}
 	}
 
-	log.Debugf("Orchestsh stdout: %v", vr.readValue("ORCHESTSH_STDOUT"))
+	slog.Debug("Orchestsh stdout", "value", vr.readValue("ORCHESTSH_STDOUT"))
 	if vr.readValue("ORCHESTSH_STDOUT") != "" {
 		stdout, err := strconv.ParseBool(vr.readValue("ORCHESTSH_STDOUT"))
 		if err != nil {
-			log.Errorf("Error parsing ORCHESTSH_STDOUT with value '%s': %s", vr.readValue("ORCHESTSH_STDOUT"), err.Error())
+			slog.Error("Error parsing ORCHESTSH_STDOUT", "value", vr.readValue("ORCHESTSH_STDOUT"), "error", err)
 			return err
 		}
 		if stdout {
@@ -434,10 +434,10 @@ func Odoo() error {
 				return err
 			}
 		}
-		log.Debugf("Orchestsh stdout: %v", stdout)
+		slog.Debug("Orchestsh stdout", "enabled", stdout)
 	}
 
-	log.Info("Saving new Odoo configuration")
+	slog.Info("Saving new Odoo configuration")
 	if err := UpdateOdooConfig(odooCfg, vr); err != nil {
 		return err
 	}
@@ -473,9 +473,9 @@ func prepareFiles(vr valueReader) error {
 	}
 
 	for _, c := range cmds {
-		log.Debugf("Running command: %s", c)
+		slog.Debug("Running command", "command", c)
 		if err := RunAndLogCmdAs(c, "", nil); err != nil {
-			log.Errorf("Error running command: %s", err.Error())
+			slog.Error("Error running command", "error", err)
 			return err
 		}
 	}
