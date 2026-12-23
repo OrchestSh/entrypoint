@@ -1,11 +1,12 @@
 package cmd
 
 import (
+	"log/slog"
 	"os"
 
+	"entrypoint/pkg/logger"
 	"entrypoint/utils"
 
-	log "github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
 )
 
@@ -17,13 +18,13 @@ var startCmd = &cobra.Command{
 
 If the env var AUTOSTART is set to false no process should be started, only supervisor itself (and the entrypoint of course)`,
 	Run: func(cmd *cobra.Command, args []string) {
-		log.Infof("Setting up Odoo")
+		slog.Info("Setting up Odoo")
 		if err := utils.Odoo(); err != nil {
-			log.Fatalf("Error setting up Odoo: %s", err.Error())
+			logger.Fatal("Error setting up Odoo", "error", err)
 		}
 		err := utils.RunAndLogCmdAs("supervisord -c /etc/supervisor/supervisord.conf", "", nil)
 		if err != nil {
-			log.Errorf("Error starting supervisor: %s", err.Error())
+			slog.Error("Error starting supervisor", "error", err)
 			os.Exit(1)
 		}
 		os.Exit(0)
